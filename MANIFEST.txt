@@ -1,0 +1,32 @@
+BrailleKit 1.0.0 — file manifest
+
+.nojekyll
+404.html
+ACCESSIBILITY.md
+ALPHABET.md
+CHANGELOG.md
+FAQ.md
+GLOSSARY.md
+GRADES.md
+HISTORY.md
+LABELS.md
+LICENSE
+NUMBERS.md
+PRACTICE.md
+PRINTING.md
+PRIVACY.md
+README.md
+ROADMAP.md
+STORAGE.md
+TRANSLATOR.md
+braillekit-flatlay.webp
+braillekit-hero.webp
+favicon.svg
+index.html
+qa-test.js
+robots.txt
+sitemap.xml
+MANIFEST.txt
+
+Live: https://abhiramunni.github.io/braillekit/
+Repo: https://github.com/abhiramunni/braillekit
