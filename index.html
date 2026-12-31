@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrailleKit — Read by Touch, Learn by Heart</title>
+<meta name="description" content="Learn Braille the friendly way: translate any text into raised-dot cells, explore the alphabet wall, build letters dot by dot, and practise with a daily word and quiz. Free, no signup, works in your browser.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#faf3e7; --paper2:#f1e3cb; --card:#fffaf0; --ink:#2b1a10; --ink2:#5c4633;
+  --bronze:#a06a2c; --amber:#e8a33d; --gold:#c98a2d; --terra:#b4502e; --line:#e2d2b8;
+  --deep:#1d1109; --good:#5f7434; --wrong:#b3261e;
+  --shadow:0 18px 44px rgba(73,45,18,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.55;
+  background-image:radial-gradient(rgba(160,106,44,.08) 1px,transparent 1px);background-size:24px 24px}
+h1,h2,h3,.serif{font-family:Fraunces,Georgia,serif}
+img{max-width:100%;display:block}
+button{font-family:inherit;cursor:pointer}
+.kicker{letter-spacing:.22em;text-transform:uppercase;font-size:11px;font-weight:800;color:var(--terra)}
+.helper{color:var(--ink2);font-size:14px}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px;border-radius:6px}
+
+/* intro */
+#intro{position:fixed;inset:0;z-index:90;background:var(--deep);color:#faf3e7;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:18px;cursor:pointer;transition:opacity .6s ease,visibility .6s;text-align:center;padding:20px}
+#intro.done{opacity:0;visibility:hidden;pointer-events:none}
+.intro-cell{display:grid;grid-template-columns:repeat(2,34px);grid-template-rows:repeat(3,34px);gap:12px}
+.intro-cell span{border-radius:50%;border:2px solid rgba(232,163,61,.45);animation:dotpop .6s cubic-bezier(.2,1.6,.4,1) both}
+.intro-cell span.on{background:var(--amber);box-shadow:0 0 26px rgba(232,163,61,.75)}
+@keyframes dotpop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+#intro h1{font-size:clamp(40px,7vw,68px);font-weight:900;animation:rise .7s .35s both}
+#intro h1 em{color:var(--amber);font-style:normal}
+#intro p{color:#d8c3a5;animation:rise .7s .5s both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.intro-bar{width:210px;height:4px;background:rgba(250,243,231,.18);border-radius:99px;overflow:hidden}
+.intro-bar i{display:block;height:100%;width:0;background:var(--amber);animation:fill 2.6s linear forwards}
+@keyframes fill{to{width:100%}}
+.skip{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#b99c78}
+
+/* side rail */
+.rail{position:fixed;left:0;top:0;bottom:0;width:196px;background:var(--deep);color:#f3e3c8;z-index:40;
+  display:flex;flex-direction:column;gap:8px;padding:26px 18px}
+.logo{display:flex;align-items:center;gap:11px;margin-bottom:8px}
+.logo-cell{display:grid;grid-template-columns:repeat(2,11px);grid-template-rows:repeat(3,11px);gap:4px}
+.logo-cell span{border-radius:50%;border:1.5px solid rgba(232,163,61,.5)}
+.logo-cell span.on{background:var(--amber)}
+.logo b{font-family:Fraunces,serif;font-size:22px;color:#faf3e7}
+.logo b em{color:var(--amber);font-style:normal}
+.rail small{color:#c8ab84;font-size:12px;line-height:1.45;margin-bottom:16px}
+.rail a{color:#e8d5b5;text-decoration:none;font-weight:700;font-size:14px;padding:10px 12px;border-radius:12px;transition:.25s}
+.rail a:hover{background:rgba(232,163,61,.16);color:#fff;transform:translateX(3px)}
+.rail .foot{margin-top:auto;font-size:11.5px;color:#a98a64;line-height:1.5}
+main{margin-left:196px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 26px}
+
+/* hero */
+.hero{padding:52px 0 26px;display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center}
+.hero h1{font-size:clamp(38px,5.2vw,62px);line-height:1.04;font-weight:900;margin:12px 0 14px}
+.hero h1 em{color:var(--terra);font-style:normal}
+.hero .lede{font-size:17px;color:var(--ink2);max-width:52ch}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:26px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 8px 22px rgba(73,45,18,.08)}
+.stat b{font-family:Fraunces,serif;font-size:26px;display:block}
+.stat span{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+.hero-photo{border-radius:26px;overflow:hidden;box-shadow:var(--shadow);position:relative;min-height:340px}
+.hero-photo img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;animation:kenburns 18s ease-in-out infinite alternate}
+@keyframes kenburns{from{transform:scale(1) translate(0,0)}to{transform:scale(1.12) translate(-1.5%,1.5%)}}
+.hero-photo figcaption{position:absolute;left:14px;bottom:14px;background:rgba(29,17,9,.82);color:#f7e8cf;
+  padding:9px 14px;border-radius:12px;font-size:13px;font-weight:600;backdrop-filter:blur(4px)}
+
+section{padding:34px 0}
+.sec-head{margin-bottom:18px}
+.sec-head h2{font-size:clamp(27px,3.6vw,38px);font-weight:900;margin:6px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 12px 30px rgba(73,45,18,.09)}
+.btn{background:var(--ink);color:#faf3e7;border:0;border-radius:99px;padding:11px 20px;font-weight:800;font-size:14px;transition:.25s}
+.btn:hover{background:var(--terra);transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--bronze)}
+.btn.ghost:hover{background:var(--paper2);color:var(--ink)}
+.btn.amber{background:var(--amber);color:var(--deep)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px;font-weight:700;font-size:13px;transition:.2s}
+.chip:hover{border-color:var(--bronze)}
+.chip.sel{background:var(--ink);color:#faf3e7;border-color:var(--ink)}
+
+/* translator slate */
+.slate{background:linear-gradient(150deg,#33200f,#1d1109);color:#f7e8cf;border-radius:26px;padding:26px;box-shadow:var(--shadow)}
+.slate label{font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
+#srcText{width:100%;margin-top:10px;background:rgba(250,243,231,.08);border:1.5px solid rgba(232,163,61,.4);
+  border-radius:16px;color:#fffaf0;padding:15px;font:600 17px Inter,sans-serif;resize:vertical;min-height:74px}
+#srcText::placeholder{color:#b99c78}
+.slate-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.slate .chip{background:transparent;color:#f3e3c8;border-color:rgba(232,163,61,.45)}
+.slate .chip:hover{background:rgba(232,163,61,.18)}
+#brailleOut{font-size:clamp(30px,4.6vw,44px);letter-spacing:.14em;line-height:1.5;word-break:break-all;
+  background:rgba(250,243,231,.06);border:1px dashed rgba(232,163,61,.4);border-radius:16px;padding:16px 18px;margin-top:16px;min-height:84px}
+.cells{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.cellbox{background:#fffaf0;color:var(--ink);border-radius:14px;padding:10px 9px 7px;text-align:center;min-width:52px;
+  box-shadow:0 6px 16px rgba(0,0,0,.25);animation:rise .45s both}
+.cellbox .cap{font-size:12px;font-weight:800;margin-top:6px;color:var(--terra)}
+.cellbox.space{background:transparent;box-shadow:none;border:1.5px dashed rgba(232,163,61,.4);color:#c8ab84}
+.bcell{display:grid;grid-template-columns:repeat(2,15px);grid-template-rows:repeat(3,15px);gap:6px;justify-content:center}
+.bcell span{border-radius:50%;border:2px solid #d9c39c;background:transparent}
+.bcell span.on{background:var(--terra);border-color:var(--terra);box-shadow:inset 0 -2px 3px rgba(0,0,0,.3),0 2px 5px rgba(180,80,46,.4)}
+.bcell.big{grid-template-columns:repeat(2,26px);grid-template-rows:repeat(3,26px);gap:11px}
+.bcell.big span{border-width:2.5px}
+.meta-line{color:#d8c3a5;font-size:13.5px;margin-top:12px}
+
+/* alphabet wall */
+.filters{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:16px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:13px}
+.letter-card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px 10px 12px;text-align:center;
+  transition:.25s;position:relative}
+.letter-card:hover{transform:translateY(-4px);border-color:var(--bronze);box-shadow:var(--shadow)}
+.letter-card .big-letter{font-family:Fraunces,serif;font-size:30px;font-weight:900;line-height:1}
+.letter-card .dots-note{font-size:11.5px;color:var(--ink2);font-weight:700;margin-top:7px}
+.letter-card .learned-tag{position:absolute;top:9px;right:9px;background:var(--good);color:#fff;font-size:10px;
+  font-weight:800;border-radius:99px;padding:3px 8px;letter-spacing:.05em}
+.letter-card.learned{border-color:var(--good);background:#f4f6e9}
+.detail{display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center;margin-top:18px}
+.detail .big-letter{font-family:Fraunces,serif;font-size:64px;font-weight:900;color:var(--terra);line-height:1}
+.progress-wrap{display:flex;align-items:center;gap:16px;margin-top:18px}
+.ring{transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring .bg{stroke:var(--paper2)} .ring .fg{stroke:var(--terra);stroke-linecap:round;transition:stroke-dashoffset .8s ease}
+
+/* builder + quiz split */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.builder-dots{display:grid;grid-template-columns:repeat(2,58px);grid-template-rows:repeat(3,58px);gap:16px;justify-content:center;margin:18px 0}
+.builder-dots button{border-radius:50%;border:3px solid #d9c39c;background:#fff;transition:.2s;position:relative}
+.builder-dots button small{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-weight:800;color:#b99c78;font-size:15px}
+.builder-dots button.on{background:var(--terra);border-color:var(--terra);box-shadow:0 8px 20px rgba(180,80,46,.45);transform:scale(1.06)}
+.builder-dots button.on small{color:#fff}
+.verdict{text-align:center;font-size:17px;min-height:28px}
+.verdict b{font-family:Fraunces,serif;font-size:26px;color:var(--terra)}
+.tray{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;min-height:74px;background:var(--paper2);
+  border:1.5px dashed var(--bronze);border-radius:16px;padding:12px;margin-top:14px;align-items:center}
+.tray .empty{color:var(--ink2);font-size:13.5px;font-weight:600}
+.center-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:18px}
+.quiz-opts button{padding:15px;border-radius:15px;border:1.5px solid var(--line);background:#fff;
+  font-family:Fraunces,serif;font-size:23px;font-weight:900;transition:.2s}
+.quiz-opts button:hover{border-color:var(--bronze);transform:translateY(-2px)}
+.quiz-opts button.right{background:#eef3df;border-color:var(--good);color:var(--good)}
+.quiz-opts button.wrong{background:#fbe9e7;border-color:var(--wrong);color:var(--wrong)}
+.score-line{display:flex;justify-content:space-between;font-weight:800;font-size:13.5px;color:var(--ink2);flex-wrap:wrap;gap:8px}
+.feedback{text-align:center;font-weight:700;min-height:26px;margin-top:12px}
+.daily-word{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:16px 0}
+input[type=text]{width:100%;padding:13px 16px;border:1.5px solid var(--line);border-radius:14px;
+  font:700 16px Inter,sans-serif;background:#fff;color:var(--ink)}
+
+/* phrases, guides, footer */
+.phrase{display:flex;justify-content:space-between;gap:14px;align-items:center;background:var(--card);
+  border:1px solid var(--line);border-radius:16px;padding:15px 18px;margin-bottom:11px}
+.phrase .b{font-size:24px;letter-spacing:.12em;color:var(--terra)}
+.phrase .t{font-weight:800}
+.phrase .acts{display:flex;gap:8px;flex-shrink:0}
+.guides{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.guide{background:var(--card);border:1px solid var(--line);border-radius:19px;padding:21px;transition:.25s}
+.guide:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.guide h3{font-size:19px;margin:8px 0 7px}
+.guide p{color:var(--ink2);font-size:14.5px}
+.guide .num{font-family:Fraunces,serif;font-weight:900;color:var(--amber);font-size:15px;letter-spacing:.1em}
+.flat-photo{border-radius:26px;overflow:hidden;position:relative;min-height:260px;box-shadow:var(--shadow)}
+.flat-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kenburns 20s ease-in-out infinite alternate}
+.flat-photo figcaption{position:absolute;left:16px;bottom:16px;right:16px;background:rgba(29,17,9,.85);color:#f7e8cf;
+  border-radius:15px;padding:14px 18px;font-size:14.5px}
+footer{padding:36px 0 54px;color:var(--ink2);font-size:13.5px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:var(--deep);color:#faf3e7;
+  padding:12px 22px;border-radius:99px;font-weight:700;font-size:14px;z-index:80;transition:.4s;box-shadow:var(--shadow);opacity:0}
+.toast.show{transform:translate(-50%,0);opacity:1}
+
+/* coach */
+#coach{position:fixed;inset:0;z-index:70;background:rgba(29,17,9,.62);display:none;align-items:flex-end;justify-content:center;padding:20px}
+#coach.show{display:flex}
+.coach-card{background:var(--card);border-radius:24px;padding:28px;max-width:460px;width:100%;box-shadow:var(--shadow);animation:rise .5s both}
+.coach-card h3{font-size:24px;margin:8px 0}
+.coach-card p{color:var(--ink2)}
+.coach-dots{display:flex;gap:7px;margin:18px 0}
+.coach-dots i{width:26px;height:5px;border-radius:99px;background:var(--paper2)}
+.coach-dots i.on{background:var(--terra)}
+
+@media(max-width:900px){
+  .rail{position:sticky;top:0;bottom:auto;width:auto;flex-direction:row;align-items:center;padding:12px 16px;flex-wrap:wrap}
+  .rail small,.rail .foot{display:none}
+  .rail a{padding:7px 9px;font-size:13px}
+  main{margin-left:0}
+  .hero,.split{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .detail{grid-template-columns:1fr;text-align:center;justify-items:center}
+}
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  .reveal{opacity:1;transform:none}
+}
+@media print{.rail,#intro,#coach,.toast,.btn,.chip{display:none!important}main{margin:0}}
+</style>
+</head>
+<body>
+
+<div id="intro" role="button" aria-label="Skip intro" tabindex="0">
+  <div class="intro-cell" id="introCell" aria-hidden="true"></div>
+  <h1>Braille<em>Kit</em></h1>
+  <p>Six dots. A whole alphabet. Read by touch.</p>
+  <div class="intro-bar"><i></i></div>
+  <span class="skip">Tap anywhere to skip</span>
+</div>
+
+<nav class="rail" aria-label="Sections">
+  <div class="logo"><span class="logo-cell" id="logoCell" aria-hidden="true"></span><b>Braille<em>Kit</em></b></div>
+  <small>Learn the raised-dot alphabet Louis Braille gave the world — one friendly cell at a time.</small>
+  <a href="#translate">Translate</a>
+  <a href="#alphabet">Alphabet wall</a>
+  <a href="#builder">Dot builder</a>
+  <a href="#practice">Practice</a>
+  <a href="#phrases">Saved phrases</a>
+  <a href="#guides">Guides</a>
+  <div class="foot">Free · No signup<br>Your progress stays<br>on this device only.</div>
+</nav>
+
+<main>
+<div class="wrap">
+
+  <header class="hero">
+    <div>
+      <span class="kicker">The tactile reading room</span>
+      <h1>Six dots can say <em>anything.</em></h1>
+      <p class="lede">Every Braille letter is just a pattern of raised dots in a tiny 2-by-3 cell.
+      Type a name, a sign, a birthday card — BrailleKit turns it into dots you can see, learn and practise,
+      then teaches you to read them back.</p>
+      <div class="stats">
+        <div class="stat"><b id="stLearned">0/26</b><span>Letters learned</span></div>
+        <div class="stat"><b id="stQuiz">—</b><span>Quiz best /10</span></div>
+        <div class="stat"><b id="stWords">0</b><span>Words read</span></div>
+        <div class="stat"><b id="stPhrases">0</b><span>Phrases saved</span></div>
+      </div>
+    </div>
+    <figure class="hero-photo">
+      <img src="braillekit-hero.webp" alt="Hands reading a Braille book in warm lamplight" onerror="this.style.display='none'">
+      <figcaption>Reading by touch — fingertips do the seeing.</figcaption>
+    </figure>
+  </header>
+
+  <section id="translate" class="reveal">
+    <div class="sec-head">
+      <span class="kicker">Step 1 · Translate</span>
+      <h2>Type it. See the dots.</h2>
+      <p class="helper">Plain (Grade 1) Braille, letter by letter. Capitals get a dot-6 sign before them,
+      and numbers get a number sign, then reuse the letters a–j. That is exactly how it works on paper.</p>
+    </div>
+    <div class="slate">
+      <label for="srcText">Your text</label>
+      <textarea id="srcText" maxlength="120" rows="2" placeholder="Try your name…">Hello 2027</textarea>
+      <div class="slate-row" id="samples">
+        <button class="chip" data-sample="Hello">Hello</button>
+        <button class="chip" data-sample="Thank you">Thank you</button>
+        <button class="chip" data-sample="Room 12">Room 12</button>
+        <button class="chip" data-sample="Happy birthday!">Happy birthday!</button>
+        <button class="chip" data-sample="I love books">I love books</button>
+      </div>
+      <div id="brailleOut" aria-label="Braille translation"></div>
+      <div class="cells" id="cellRow" aria-hidden="true"></div>
+      <p class="meta-line" id="metaLine"></p>
+      <div class="slate-row">
+        <button class="btn amber" id="copyBraille">Copy Braille</button>
+        <button class="btn ghost" id="savePhrase" style="color:#f7e8cf;border-color:rgba(232,163,61,.6)">Save phrase</button>
+        <button class="btn ghost" id="speakBtn" style="color:#f7e8cf;border-color:rgba(232,163,61,.6)">Read it aloud</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="alphabet" class="reveal">
+    <div class="sec-head">
+      <span class="kicker">Step 2 · The alphabet wall</span>
+      <h2>26 letters, one clever pattern</h2>
+      <p class="helper">Tap any letter to see it big. Notice the trick: a–j use only the top four dots,
+      k–t add dot 3, and u–z add dots 3 and 6 (except w, which joined later). Learn ten shapes, get twenty-six letters.</p>
+    </div>
+    <div class="filters" id="wallFilters">
+      <button class="chip sel" data-filter="all">All 26</button>
+      <button class="chip" data-filter="aj">a–j · top dots</button>
+      <button class="chip" data-filter="kt">k–t · add dot 3</button>
+      <button class="chip" data-filter="uz">u–z · add dots 3+6</button>
+      <button class="chip" data-filter="todo">Not learned yet</button>
+    </div>
+    <div class="wall" id="wall"></div>
+    <div class="card detail" id="letterDetail"></div>
+    <div class="progress-wrap">
+      <svg class="ring" width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
+        <circle class="bg" cx="38" cy="38" r="32"></circle>
+        <circle class="fg" id="ringFg" cx="38" cy="38" r="32" stroke-dasharray="201" stroke-dashoffset="201"></circle>
+      </svg>
+      <div><b id="progressText" class="serif" style="font-size:21px">0 of 26 letters learned</b>
+      <p class="helper">Mark letters as learned from the detail card above. Small daily wins beat one big cram.</p></div>
+    </div>
+  </section>
+
+  <section id="builder" class="reveal">
+    <div class="sec-head">
+      <span class="kicker">Step 3 · Dot builder</span>
+      <h2>Build a letter with your fingertips</h2>
+      <p class="helper">Tap the dots to raise them. BrailleKit names the letter the moment it matches —
+      then add it to the tray and spell a whole word.</p>
+    </div>
+    <div class="split">
+      <div class="card">
+        <div class="builder-dots" id="builderDots"></div>
+        <p class="verdict" id="builderVerdict">Tap some dots to begin.</p>
+        <div class="center-row">
+          <button class="btn" id="addToTray">Add letter to tray</button>
+          <button class="btn ghost" id="clearDots">Clear dots</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 class="serif" style="font-size:22px">Your word tray</h3>
+        <p class="helper">Letters you build land here, in order.</p>
+        <div class="tray" id="tray"><span class="empty">Tray is empty — build your first letter.</span></div>
+        <p class="verdict" id="trayWord" style="margin-top:14px"></p>
+        <div class="center-row">
+          <button class="btn ghost" id="undoTray">Remove last</button>
+          <button class="btn ghost" id="clearTray">Empty tray</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="practice" class="reveal">
+    <div class="sec-head">
+      <span class="kicker">Step 4 · Practice</span>
+      <h2>Read it back</h2>
+      <p class="helper">Two gentle games: name the letter, and read today's word. No timers, no pressure.</p>
+    </div>
+    <div class="split">
+      <div class="card" id="quizCard">
+        <div class="score-line"><span id="quizRound">Letter quiz · ready</span><span id="quizScore">Score 0</span><span id="quizStreak">Streak 0</span></div>
+        <div id="quizBody" style="text-align:center;margin-top:18px">
+          <p class="helper" style="margin-bottom:16px">Ten cells, four choices each. Your best score is saved on this device.</p>
+          <button class="btn" id="startQuiz">Start the quiz</button>
+        </div>
+        <p class="feedback" id="quizFeedback"></p>
+      </div>
+      <div class="card">
+        <div class="score-line"><span>Word of the day</span><span id="dailyDate"></span><span id="dailyState"></span></div>
+        <div class="daily-word" id="dailyWord"></div>
+        <label class="helper" for="dailyInput" style="font-weight:700">What word is this?</label>
+        <input type="text" id="dailyInput" placeholder="Type your reading…" autocomplete="off" style="margin-top:8px">
+        <div class="center-row">
+          <button class="btn" id="checkDaily">Check</button>
+          <button class="btn ghost" id="hintDaily">Hint: first letter</button>
+          <button class="btn ghost" id="newWord">Another word</button>
+        </div>
+        <p class="feedback" id="dailyFeedback"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="phrases" class="reveal">
+    <div class="sec-head">
+      <span class="kicker">Your shelf</span>
+      <h2>Saved phrases</h2>
+      <p class="helper">Names, signs and labels you translate often — keep them here and copy the dots anytime.</p>
+    </div>
+    <div id="phraseList"></div>
+  </section>
+
+  <section class="reveal">
+    <figure class="flat-photo">
+      <img src="braillekit-flatlay.webp" alt="A Braille slate, stylus and embossed paper on linen" onerror="this.style.display='none'">
+      <figcaption><b>Before printers, there was the slate and stylus.</b> Writers punched dots from the back of the page,
+      right to left, so the raised dots read correctly when the sheet is flipped. A whole book, one cell at a time.</figcaption>
+    </figure>
+  </section>
+
+  <section id="guides" class="reveal">
+    <div class="sec-head">
+      <span class="kicker">Good to know</span>
+      <h2>Six small guides</h2>
+    </div>
+    <div class="guides" id="guideGrid"></div>
+    <div class="center-row" style="justify-content:flex-start;margin-top:24px">
+      <button class="btn ghost" id="copySummary">Copy my progress</button>
+      <button class="btn ghost" id="eraseAll">Erase everything</button>
+    </div>
+  </section>
+
+  <footer>
+    BrailleKit teaches uncontracted (Grade 1) English Braille for learning and labelling.
+    For official documents, signage or exam material, use a certified transcriber and embossing equipment —
+    screen dots are for learning, real raised dots are for reading. Progress is stored only in your browser.
+  </footer>
+</div>
+</main>
+
+<div id="coach" role="dialog" aria-modal="true" aria-labelledby="coachTitle">
+  <div class="coach-card">
+    <span class="kicker" id="coachStep">Step 1 of 3</span>
+    <h3 id="coachTitle"></h3>
+    <p id="coachText"></p>
+    <div class="coach-dots" id="coachDots"><i class="on"></i><i></i><i></i></div>
+    <button class="btn" id="coachBtn">Next</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- Braille data (Grade 1, dots numbered 1-3 left column, 4-6 right) ---------- */
+var LETTERS={
+ a:[1],b:[1,2],c:[1,4],d:[1,4,5],e:[1,5],f:[1,2,4],g:[1,2,4,5],h:[1,2,5],i:[2,4],j:[2,4,5],
+ k:[1,3],l:[1,2,3],m:[1,3,4],n:[1,3,4,5],o:[1,3,5],p:[1,2,3,4],q:[1,2,3,4,5],r:[1,2,3,5],s:[2,3,4],t:[2,3,4,5],
+ u:[1,3,6],v:[1,2,3,6],w:[2,4,5,6],x:[1,3,4,6],y:[1,3,4,5,6],z:[1,3,5,6]
+};
+var PUNCT={",":[2],";":[2,3],":":[2,5],".":[2,5,6],"?":[2,3,6],"!":[2,3,5],"'":[3],"-":[3,6]};
+var CAPITAL=[6], NUMBER=[3,4,5,6];
+var WORDS=["braille","reading","touch","finger","dots","book","learn","happy","school","friend",
+ "music","garden","morning","letter","paper","story","light","smile","window","journey",
+ "coffee","family","planet","river","sunrise","teacher","welcome","wonder","yellow","bridge"];
+var GUIDES=[
+ ["The six-dot cell","Dots are numbered down the left column 1, 2, 3 and down the right 4, 5, 6. Every letter, number and punctuation mark is one pattern of these six. Sixty-three patterns exist in total — the alphabet uses only twenty-six."],
+ ["The decade trick","Louis Braille built the alphabet in rows. a–j use the top four dots. k–t repeat a–j with dot 3 added. u–z repeat again with dots 3 and 6 — except w, which French barely used, so it was added last with its own shape."],
+ ["Numbers and capitals","There are no separate number shapes. A number sign (dots 3-4-5-6) tells the reader the next a–j cells are 1–0. A capital sign (dot 6 alone) before a letter makes it uppercase; two in a row capitalise the whole word."],
+ ["Grade 1 vs contracted","This app uses Grade 1: every letter spelled out, best for learning, labels and names. Fluent readers use contracted Braille, where common words and letter groups get single-cell shortcuts — faster, but a second alphabet to learn."],
+ ["Reading with fingertips","Real Braille is read with a light, steady sweep, usually both index fingers, never scrubbing up and down. Beginners press too hard; the dots are felt best with a relaxed touch. On screen, train your eyes on the dot positions instead."],
+ ["Labels that help at home","Braille labels on spice jars, medicine boxes, lift buttons and door signs make daily life independent. For real labels use an embosser, slate or adhesive Braille tape from a blindness organisation — glued beads fall off and can mislead."]
+];
+
+/* ---------- state ---------- */
+var KEY="braillekit_v1";
+var state={learned:{},quizBest:null,wordsRead:0,phrases:[],dailyDone:"",seen:false};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&typeof p==="object")state=Object.assign(state,p);}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2400);}
+function copyText(text,msg){
+  function done(){toast(msg||"Copied");}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallback();});}
+  else fallback();
+  function fallback(){var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");done();}catch(e){toast("Copy failed — select and copy manually");}
+    document.body.removeChild(ta);}
+}
+
+/* ---------- cell rendering ---------- */
+function dotsToUnicode(dots){var bits={1:1,2:2,3:4,4:8,5:16,6:32},v=0;
+  dots.forEach(function(d){v+=bits[d];});return String.fromCharCode(0x2800+v);}
+function cellHTML(dots,big){var order=[1,4,2,5,3,6],h='<span class="bcell'+(big?" big":"")+'">';
+  order.forEach(function(d){h+='<span class="'+(dots.indexOf(d)>-1?"on":"")+'"></span>';});
+  return h+"</span>";}
+function dotsLabel(dots){return dots.length?("dots "+dots.join("-")):"blank cell";}
+
+/* ---------- translator ---------- */
+function translate(text){
+  var cells=[],i,ch,low,inNumber=false;
+  for(i=0;i<text.length;i++){ch=text[i];low=ch.toLowerCase();
+    if(ch===" "||ch==="\n"||ch==="\t"){cells.push({dots:[],cap:"space",space:true});inNumber=false;continue;}
+    if(/[0-9]/.test(ch)){if(!inNumber){cells.push({dots:NUMBER,cap:"number sign"});inNumber=true;}
+      var letter="abcdefghij"[ch==="0"?9:(+ch-1)];
+      cells.push({dots:LETTERS[letter],cap:ch+" (as "+letter+")"});continue;}
+    inNumber=false;
+    if(LETTERS[low]){if(ch!==low)cells.push({dots:CAPITAL,cap:"capital sign"});
+      cells.push({dots:LETTERS[low],cap:ch});continue;}
+    if(PUNCT[ch]){cells.push({dots:PUNCT[ch],cap:ch});continue;}
+    cells.push({dots:[],cap:"?",unknown:ch});
+  }
+  return cells;
+}
+function renderTranslate(){
+  var text=$("srcText").value,cells=translate(text);
+  var uni=cells.map(function(c){return c.space?" ":dotsToUnicode(c.dots);}).join("");
+  $("brailleOut").textContent=uni||"⠀";
+  $("cellRow").innerHTML=cells.map(function(c,idx){
+    if(c.space)return '<div class="cellbox space" style="animation-delay:'+(idx*30)+'ms">'+cellHTML([])+'<div class="cap">space</div></div>';
+    return '<div class="cellbox" style="animation-delay:'+(idx*30)+'ms">'+cellHTML(c.dots)+'<div class="cap">'+esc(c.cap)+"</div></div>";
+  }).join("");
+  var unknown=cells.filter(function(c){return c.unknown;}).length;
+  $("metaLine").textContent=text.length+" characters → "+cells.length+" Braille cells"+
+    (unknown?(" · "+unknown+" character"+(unknown>1?"s":"")+" not in Grade 1 shown as blank"):"")+
+    " · Grade 1 (uncontracted)";
+  return uni;
+}
+$("srcText").addEventListener("input",renderTranslate);
+$("samples").addEventListener("click",function(e){var b=e.target.closest("[data-sample]");if(!b)return;
+  $("srcText").value=b.getAttribute("data-sample");renderTranslate();});
+$("copyBraille").addEventListener("click",function(){copyText(renderTranslate(),"Braille copied — paste it anywhere");});
+$("savePhrase").addEventListener("click",function(){
+  var text=$("srcText").value.trim();if(!text){toast("Type something first");return;}
+  if(state.phrases.some(function(p){return p.text===text;})){toast("Already on your shelf");return;}
+  state.phrases.unshift({text:text,braille:renderTranslate()});
+  if(state.phrases.length>24)state.phrases.length=24;
+  save();renderPhrases();renderStats();toast("Saved to your shelf");});
+$("speakBtn").addEventListener("click",function(){
+  var text=$("srcText").value.trim();if(!text){toast("Type something first");return;}
+  if(!("speechSynthesis" in window)){toast("Read-aloud is not available in this browser");return;}
+  speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);u.rate=.92;speechSynthesis.speak(u);});
+
+/* ---------- alphabet wall ---------- */
+var selected="a",wallFilter="all";
+function groupOf(l){if(l<="j")return"aj";if(l<="t")return"kt";return"uz";}
+function renderWall(){
+  var html="";
+  Object.keys(LETTERS).forEach(function(l){
+    if(wallFilter==="todo"&&state.learned[l])return;
+    if(wallFilter!=="all"&&wallFilter!=="todo"&&groupOf(l)!==wallFilter)return;
+    html+='<button class="letter-card'+(state.learned[l]?" learned":"")+'" data-letter="'+l+'" aria-label="Letter '+l+', '+dotsLabel(LETTERS[l])+'">'+
+      (state.learned[l]?'<span class="learned-tag">LEARNED</span>':"")+
+      cellHTML(LETTERS[l])+'<div class="big-letter">'+l.toUpperCase()+'</div>'+
+      '<div class="dots-note">'+dotsLabel(LETTERS[l])+"</div></button>";
+  });
+  $("wall").innerHTML=html||'<p class="helper">Nothing here — every letter in this group is learned. Well done.</p>';
+  renderDetail();renderProgress();
+}
+function decadeNote(l){
+  if(groupOf(l)==="aj")return "First row: uses only the top four dots. This shape returns twice more below.";
+  if(groupOf(l)==="kt"){var base=String.fromCharCode(l.charCodeAt(0)-10);
+    return "Second row: this is "+base.toUpperCase()+" with dot 3 added. Spot the family resemblance.";}
+  if(l==="w")return "The famous exception: w was added later (French barely used it), so it breaks the pattern.";
+  var base2=String.fromCharCode(l.charCodeAt(0)-20);
+  return "Third row: this is "+base2.toUpperCase()+" with dots 3 and 6 added.";
+}
+function renderDetail(){
+  var l=selected,dots=LETTERS[l],learned=!!state.learned[l];
+  $("letterDetail").innerHTML=cellHTML(dots,true)+
+    '<div><span class="big-letter">'+l.toUpperCase()+'</span> <b class="serif" style="font-size:22px">'+dotsToUnicode(dots)+'</b>'+
+    '<p class="helper" style="margin-top:6px">Raised '+dotsLabel(dots)+'. '+decadeNote(l)+'</p></div>'+
+    '<button class="btn'+(learned?" ghost":"")+'" id="toggleLearned">'+(learned?"Learned — tap to undo":"Mark as learned")+"</button>";
+  $("toggleLearned").addEventListener("click",function(){
+    if(state.learned[l])delete state.learned[l];else state.learned[l]=true;
+    save();renderWall();renderStats();
+    toast(state.learned[l]?("Letter "+l.toUpperCase()+" learned"):("Letter "+l.toUpperCase()+" back to practice"));});
+}
+function renderProgress(){
+  var n=Object.keys(state.learned).length;
+  $("progressText").textContent=n+" of 26 letters learned"+(n===26?" — the whole alphabet.":n>=13?" — past halfway.":"");
+  $("ringFg").style.strokeDashoffset=String(201-(201*n/26));
+}
+$("wall").addEventListener("click",function(e){var b=e.target.closest("[data-letter]");if(!b)return;
+  selected=b.getAttribute("data-letter");renderDetail();});
+$("wallFilters").addEventListener("click",function(e){var b=e.target.closest("[data-filter]");if(!b)return;
+  wallFilter=b.getAttribute("data-filter");
+  Array.prototype.forEach.call($("wallFilters").children,function(c){c.classList.toggle("sel",c===b);});
+  renderWall();});
+
+/* ---------- dot builder ---------- */
+var raised={},tray=[];
+function raisedList(){return[1,2,3,4,5,6].filter(function(d){return raised[d];});}
+function identify(dots){
+  var key=dots.join(",");
+  for(var l in LETTERS)if(LETTERS[l].join(",")===key)return{label:l.toUpperCase(),kind:"letter",letter:l};
+  for(var p in PUNCT)if(PUNCT[p].join(",")===key)return{label:p,kind:"punctuation"};
+  if(key===CAPITAL.join(","))return{label:"capital sign",kind:"sign"};
+  if(key===NUMBER.join(","))return{label:"number sign",kind:"sign"};
+  return null;
+}
+function renderBuilder(){
+  var html="";[1,4,2,5,3,6].forEach(function(d){
+    html+='<button data-dot="'+d+'" class="'+(raised[d]?"on":"")+'" aria-pressed="'+(!!raised[d])+'" aria-label="Dot '+d+'"><small>'+d+"</small></button>";});
+  $("builderDots").innerHTML=html;
+  var dots=raisedList(),id=identify(dots);
+  $("builderVerdict").innerHTML=!dots.length?"Tap some dots to begin.":
+    id?("That is <b>"+esc(id.label)+"</b> — "+dotsLabel(dots)+"."):
+    ("No letter uses exactly "+dotsLabel(dots)+" — keep adjusting.");
+  $("addToTray").disabled=!(id&&id.kind==="letter");
+}
+$("builderDots").addEventListener("click",function(e){var b=e.target.closest("[data-dot]");if(!b)return;
+  var d=+b.getAttribute("data-dot");raised[d]=!raised[d];renderBuilder();});
+$("clearDots").addEventListener("click",function(){raised={};renderBuilder();});
+function renderTray(){
+  $("tray").innerHTML=tray.length?tray.map(function(l){
+    return '<div class="cellbox" style="box-shadow:none;border:1px solid var(--line)">'+cellHTML(LETTERS[l])+'<div class="cap">'+l.toUpperCase()+"</div></div>";
+  }).join(""):'<span class="empty">Tray is empty — build your first letter.</span>';
+  $("trayWord").innerHTML=tray.length?("You spelled <b>"+esc(tray.join("").toUpperCase())+"</b>"):"";
+}
+$("addToTray").addEventListener("click",function(){
+  var id=identify(raisedList());if(!id||id.kind!=="letter")return;
+  if(tray.length>=16){toast("Tray holds 16 letters — empty it to start a new word");return;}
+  tray.push(id.letter);raised={};renderBuilder();renderTray();toast("Added "+id.label+" to the tray");});
+$("undoTray").addEventListener("click",function(){tray.pop();renderTray();});
+$("clearTray").addEventListener("click",function(){tray=[];renderTray();});
+
+/* ---------- quiz ---------- */
+var quiz=null;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function startQuiz(){
+  quiz={round:0,score:0,streak:0,letters:shuffle(Object.keys(LETTERS)).slice(0,10),locked:false};
+  $("quizFeedback").textContent="";nextQuestion();
+}
+function nextQuestion(){
+  if(quiz.round>=10){finishQuiz();return;}
+  quiz.locked=false;
+  var answer=quiz.letters[quiz.round];
+  var opts=shuffle([answer].concat(shuffle(Object.keys(LETTERS).filter(function(l){return l!==answer;})).slice(0,3)));
+  $("quizRound").textContent="Letter quiz · question "+(quiz.round+1)+" of 10";
+  $("quizScore").textContent="Score "+quiz.score;
+  $("quizStreak").textContent="Streak "+quiz.streak;
+  $("quizBody").innerHTML='<div style="display:flex;justify-content:center">'+cellHTML(LETTERS[answer],true)+"</div>"+
+    '<p class="helper" style="margin-top:12px">Which letter is this? ('+dotsLabel(LETTERS[answer])+")</p>"+
+    '<div class="quiz-opts">'+opts.map(function(o){return '<button data-opt="'+o+'">'+o.toUpperCase()+"</button>";}).join("")+"</div>";
+}
+$("quizBody").addEventListener("click",function(e){
+  var b=e.target.closest("[data-opt]");if(!b||!quiz||quiz.locked)return;
+  quiz.locked=true;
+  var answer=quiz.letters[quiz.round],pick=b.getAttribute("data-opt");
+  Array.prototype.forEach.call($("quizBody").querySelectorAll("[data-opt]"),function(btn){
+    if(btn.getAttribute("data-opt")===answer)btn.classList.add("right");
+    else if(btn===b)btn.classList.add("wrong");});
+  if(pick===answer){quiz.score++;quiz.streak++;
+    $("quizFeedback").textContent="Correct — "+answer.toUpperCase()+" is "+dotsLabel(LETTERS[answer])+".";}
+  else{quiz.streak=0;
+    $("quizFeedback").textContent="That was "+answer.toUpperCase()+" ("+dotsLabel(LETTERS[answer])+"). You picked "+pick.toUpperCase()+".";}
+  quiz.round++;
+  setTimeout(nextQuestion,1150);
+});
+function finishQuiz(){
+  var best=state.quizBest;
+  if(best===null||quiz.score>best){state.quizBest=quiz.score;save();}
+  $("quizRound").textContent="Letter quiz · finished";
+  $("quizScore").textContent="Score "+quiz.score+" / 10";
+  $("quizStreak").textContent="Best "+state.quizBest+" / 10";
+  var msg=quiz.score===10?"A perfect ten — your fingertips would be proud.":
+    quiz.score>=7?"Strong reading. The alphabet is settling in.":
+    quiz.score>=4?"Good start — revisit the wall for the ones that slipped.":
+    "Every reader started here. Try the alphabet wall, then come back.";
+  $("quizBody").innerHTML='<p class="serif" style="font-size:44px;font-weight:900">'+quiz.score+'<span style="color:var(--ink2);font-size:24px"> / 10</span></p>'+
+    '<p class="helper" style="margin:8px 0 16px">'+msg+'</p><button class="btn" id="againQuiz">Play again</button>';
+  $("againQuiz").addEventListener("click",startQuiz);
+  renderStats();
+}
+$("startQuiz").addEventListener("click",startQuiz);
+
+/* ---------- daily word ---------- */
+var dailyWord="",dailyIsDaily=true;
+function todayKey(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function dailyPick(){var d=new Date(),seed=d.getFullYear()*372+(d.getMonth()+1)*31+d.getDate();
+  return WORDS[seed%WORDS.length];}
+function renderDaily(word,isDaily){
+  dailyWord=word;dailyIsDaily=isDaily;
+  $("dailyWord").innerHTML=word.split("").map(function(l){
+    return '<div class="cellbox" style="box-shadow:none;border:1px solid var(--line)">'+cellHTML(LETTERS[l])+"</div>";
+  }).join("");
+  $("dailyInput").value="";$("dailyFeedback").textContent="";
+  $("dailyDate").textContent=isDaily?new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short"}):"bonus word";
+  $("dailyState").textContent=(isDaily&&state.dailyDone===todayKey())?"Read today":"";
+}
+$("checkDaily").addEventListener("click",function(){
+  var guess=$("dailyInput").value.trim().toLowerCase();
+  if(!guess){$("dailyFeedback").textContent="Type your reading first.";return;}
+  if(guess===dailyWord){
+    state.wordsRead++;
+    if(dailyIsDaily)state.dailyDone=todayKey();
+    save();renderStats();renderDailyKeep();
+    $("dailyFeedback").textContent="Exactly right — the word is "+dailyWord.toUpperCase()+".";
+  }else{
+    var right=0;for(var i=0;i<Math.min(guess.length,dailyWord.length);i++)if(guess[i]===dailyWord[i])right++;
+    $("dailyFeedback").textContent="Not quite — "+right+" of "+dailyWord.length+" letters are in the right place. Check the dot patterns again.";
+  }
+});
+function renderDailyKeep(){$("dailyState").textContent=(dailyIsDaily&&state.dailyDone===todayKey())?"Read today":"";}
+$("hintDaily").addEventListener("click",function(){
+  $("dailyFeedback").textContent="First letter is "+dailyWord[0].toUpperCase()+" ("+dotsLabel(LETTERS[dailyWord[0]])+"), and the word has "+dailyWord.length+" letters.";});
+$("newWord").addEventListener("click",function(){
+  var w;do{w=WORDS[Math.floor(Math.random()*WORDS.length)];}while(w===dailyWord);
+  renderDaily(w,false);});
+
+/* ---------- phrases ---------- */
+function renderPhrases(){
+  $("phraseList").innerHTML=state.phrases.length?state.phrases.map(function(p,i){
+    return '<div class="phrase"><div><div class="t">'+esc(p.text)+'</div><div class="b">'+esc(p.braille)+'</div></div>'+
+      '<div class="acts"><button class="chip" data-copy="'+i+'">Copy dots</button>'+
+      '<button class="chip" data-del="'+i+'">Remove</button></div></div>';
+  }).join(""):'<div class="card"><p class="helper">Nothing saved yet. Translate a name or a label above and tap “Save phrase”.</p></div>';
+}
+$("phraseList").addEventListener("click",function(e){
+  var c=e.target.closest("[data-copy]"),d=e.target.closest("[data-del]");
+  if(c)copyText(state.phrases[+c.getAttribute("data-copy")].braille,"Braille copied");
+  if(d){state.phrases.splice(+d.getAttribute("data-del"),1);save();renderPhrases();renderStats();toast("Removed from your shelf");}
+});
+
+/* ---------- guides, stats, misc ---------- */
+$("guideGrid").innerHTML=GUIDES.map(function(g,i){
+  return '<article class="guide"><span class="num">GUIDE '+(i+1)+'</span><h3>'+esc(g[0])+"</h3><p>"+esc(g[1])+"</p></article>";
+}).join("");
+function renderStats(){
+  $("stLearned").textContent=Object.keys(state.learned).length+"/26";
+  $("stQuiz").textContent=state.quizBest===null?"—":String(state.quizBest);
+  $("stWords").textContent=String(state.wordsRead);
+  $("stPhrases").textContent=String(state.phrases.length);
+}
+$("copySummary").addEventListener("click",function(){
+  copyText("BrailleKit progress: "+Object.keys(state.learned).length+"/26 letters learned, quiz best "+
+    (state.quizBest===null?"not played yet":state.quizBest+"/10")+", "+state.wordsRead+" words read, "+
+    state.phrases.length+" phrases saved.","Progress copied");});
+var eraseArmed=false;
+$("eraseAll").addEventListener("click",function(){
+  if(!eraseArmed){eraseArmed=true;$("eraseAll").textContent="Tap again to erase everything";
+    setTimeout(function(){eraseArmed=false;$("eraseAll").textContent="Erase everything";},3500);return;}
+  state={learned:{},quizBest:null,wordsRead:0,phrases:[],dailyDone:"",seen:true};
+  eraseArmed=false;$("eraseAll").textContent="Erase everything";
+  save();renderWall();renderPhrases();renderStats();renderDaily(dailyPick(),true);
+  toast("Everything erased — a clean slate");});
+
+/* ---------- intro + coach ---------- */
+(function(){
+  var order=[1,4,2,5,3,6],bDots=LETTERS.b;
+  $("introCell").innerHTML=order.map(function(d,i){
+    return '<span class="'+(bDots.indexOf(d)>-1?"on":"")+'" style="animation-delay:'+(i*110)+'ms"></span>';}).join("");
+  $("logoCell").innerHTML=order.map(function(d){
+    return '<span class="'+(bDots.indexOf(d)>-1?"on":"")+'"></span>';}).join("");
+  var quick=state.seen;
+  function dismiss(){$("intro").classList.add("done");
+    if(!state.seen){setTimeout(showCoach,350);}}
+  $("intro").addEventListener("click",dismiss);
+  $("intro").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" ")dismiss();});
+  setTimeout(dismiss,quick?900:2800);
+})();
+var coachSteps=[
+ ["Translate anything","Type a name, a room number, a birthday wish — see it as Braille dots instantly, with the capital and number signs real Braille uses."],
+ ["Learn the pattern, not 26 shapes","The alphabet wall shows the decade trick: ten shapes, repeated with extra dots. Mark letters learned as they click."],
+ ["Build and read back","Raise dots yourself in the builder, spell words in the tray, then test your reading with the quiz and the word of the day."]];
+var coachIdx=0;
+function showCoach(){coachIdx=0;renderCoach();$("coach").classList.add("show");}
+function renderCoach(){
+  $("coachStep").textContent="Step "+(coachIdx+1)+" of 3";
+  $("coachTitle").textContent=coachSteps[coachIdx][0];
+  $("coachText").textContent=coachSteps[coachIdx][1];
+  Array.prototype.forEach.call($("coachDots").children,function(d,i){d.classList.toggle("on",i<=coachIdx);});
+  $("coachBtn").textContent=coachIdx===2?"Start touching dots":"Next";
+}
+$("coachBtn").addEventListener("click",function(){
+  if(coachIdx<2){coachIdx++;renderCoach();}
+  else{$("coach").classList.remove("show");state.seen=true;save();}});
+
+/* ---------- reveal + boot ---------- */
+if("IntersectionObserver" in window){
+  var io=new IntersectionObserver(function(entries){entries.forEach(function(en){
+    if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target);}});},{threshold:.08});
+  document.querySelectorAll(".reveal").forEach(function(el){io.observe(el);});
+}else{document.querySelectorAll(".reveal").forEach(function(el){el.classList.add("in");});}
+
+renderTranslate();renderWall();renderBuilder();renderTray();
+renderDaily(dailyPick(),true);renderPhrases();renderStats();
+</script>
+</body>
+</html>
